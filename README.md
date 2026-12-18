@@ -1,37 +1,50 @@
-# Autonomous AWS EKS Infrastructure with Cast AI
+# Autonomous EKS Infrastructure (Amazon EKS + Cast AI)
 
-This project provisions a resilient Amazon EKS cluster heavily optimized for autonomous cost reduction. Instead of relying on static managed node groups and the traditional Kubernetes Cluster Autoscaler, this architecture deploys a minimal control plane and grants compute orchestration rights to Cast AI. The AI engine continuously analyzes pod resource requests driven by native Horizontal Pod Autoscalers and dynamically provisions the most cost effective AWS spot or on-demand instances in real time.
+This project provisions a resilient Amazon EKS cluster optimized for autonomous cost reduction. Rather than relying on static managed node groups and the traditional Kubernetes Cluster Autoscaler, this architecture deploys a minimal control plane and grants compute orchestration rights to Cast AI. It continuously analyzes pod resource requests driven by native Horizontal Pod Autoscalers (HPAs) and dynamically provisions cost-effective AWS Spot or On-Demand instances in real time.
 
-## 1. Provision Core Infrastructure and AI Integration
+## 1. Provision core infrastructure and AI integration
 
-Set your Cast AI API token in your environment to avoid hardcoding credentials:
-`export TF_VAR_castai_api_token="your-castai-api-token-here"`
+Export your Cast AI API token so credentials stay out of Terraform files:
 
-Navigate to the Terraform directory and initialize the providers:
-```bash
-cd terraform
-terraform init
+    export TF_VAR_castai_api_token="your-castai-api-token-here"
 
-Review the infrastructure plan, verifying that static node groups are minimized and AI cross-account IAM roles are defined:
-terraform plan
+Navigate to the `terraform` directory and initialize the providers:
 
-Provision the VPC, EKS Control Plane, and AI permissions:
-terraform apply -auto-approve
+    cd terraform
+    terraform init
 
-2. Authenticate the Cluster
-Update your local kubeconfig to interact with the new control plane:
-aws eks --region ap-south-1 update-kubeconfig --name sre-autonomous-cluster
-cd ..
+Review the infrastructure plan to verify that static node groups stay minimal and cross-account IAM roles for Cast AI are defined:
 
-3. Deploy Workloads and Observe AI Scaling
-At this stage, the Cast AI controller is running on the cluster. Deploy your application manifests to trigger a scaling event:
-kubectl apply -f kubernetes/
+    terraform plan
 
-Watch the AI detect the pending pods and automatically provision right-sized spot nodes in real time:
-kubectl get nodes -l provisioner.cast.ai/managed=true -w
+Provision the VPC, EKS control plane, and Cast AI permissions:
 
-4. Cleanup
-Destroy the infrastructure when testing is complete to halt all AWS billing:
+    terraform apply
 
-cd terraform
-terraform destroy -auto-approve
+Append `-auto-approve` to `terraform apply` only after reviewing the plan.
+
+## 2. Authenticate the cluster
+
+Update your local `kubeconfig` to interact with the new control plane, then return to the repository root:
+
+    aws eks --region ap-south-1 update-kubeconfig --name sre-autonomous-cluster
+    cd ..
+
+## 3. Deploy workloads and observe AI scaling
+
+With the Cast AI controller running on the cluster, deploy your application manifests to trigger a scaling event:
+
+    kubectl apply -f kubernetes/
+
+Watch Cast AI detect the pending pods and provision right-sized Spot nodes in real time:
+
+    kubectl get nodes -l provisioner.cast.ai/managed=true -w
+
+## 4. Cleanup
+
+Destroy the infrastructure when testing is complete to stop AWS billing:
+
+    cd terraform
+    terraform destroy
+
+Append `-auto-approve` only after reviewing the destroy plan.
